@@ -74,7 +74,7 @@
 </div>
 
 <script>
-var KEY = 'star_brawl_v5';
+var KEY = 'star_brawl_v6';
 function getRec() { try { return JSON.parse(localStorage.getItem(KEY)) || { t: 0, h: 'shelly', m: 'gem_grab' }; } catch (e) { return { t: 0, h: 'shelly', m: 'gem_grab' }; } }
 function saveRec(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} }
 
@@ -149,6 +149,7 @@ window.onkeydown = function(e) {
 };
 window.onkeyup = function(e) { keys[e.code] = false; };
 cv.onmousemove = function(e) { mouse.x = e.clientX; mouse.y = e.clientY; };
+請謹慎使用程式碼。
 cv.onmousedown = function(e) { if (g && g.run) { if (e.button === 0) mouse.down = true; if (e.button === 2) useSuper(g.p); } };
 cv.onmouseup = function() { mouse.down = false; };
 cv.oncontextmenu = function(e) { e.preventDefault(); };
@@ -371,4 +372,4 @@ requestAnimationFrame(loop);
 document.getElementById('startBtn').onclick = startMatch;
 document.getElementById('quitBtn').onclick = function() { g.run = false; document.getElementById('hud').style.display = 'none'; document.getElementById('lobby').style.display = 'flex'; renderLobby(); };
 document.getElementById('backLobbyBtn').onclick = function() { document.getElementById('resultModal').style.display = 'none'; document.getElementById('lobby').style.display = 'flex'; renderLobby(); };
-<FollowUp>
+  <FollowUp>
