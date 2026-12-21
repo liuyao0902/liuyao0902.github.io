@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>球命一線</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Microsoft JhengHei", sans-serif;
+  background: #171b30;
+  color: white;
+  text-align: center;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 18px;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+button:hover {
+  filter: brightness(1.12);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: #ffd166;
+  color: #33250c;
+}
+
+.secondary {
+  background: #5668a5;
+  color: white;
+}
+
+.danger {
+  background: #ef6464;
+  color: white;
+}
+
+.screen {
+  display: none;
+  max-width: 1000px;
+  margin: auto;
+  padding: 20px;
+}
+
+.active {
+  display: block;
+}
+
+.panel {
+  background: #252b46;
+  border: 2px solid #465078;
+  border-radius: 22px;
+  padding: 25px;
+  margin: 20px auto;
+  box-shadow: 0 8px 25px #0004;
+}
+
+h1 {
+  font-size: clamp(44px, 8vw, 80px);
+  color: #ffd166;
+  margin: 12px 0;
+  letter-spacing: 6px;
+}
+
+h2 {
+  color: #ffd166;
+}
+
+.rules {
+  text-align: left;
+  line-height: 1.9;
+  font-size: 18px;
+  max-width: 680px;
+  margin: auto;
+}
+
+.rules li {
+  margin-bottom: 8px;
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.hud-item {
+  background: #303957;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 19px;
+  font-weight: bold;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #dff3ff;
+  border-radius: 16px;
+  border: 3px solid #8296c4;
+  touch-action: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 15px 0;
+}
+
+.hint {
+  color: #c7d5ef;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+#message {
+  min-height: 28px;
+  color: #ffd166;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+input {
+  padding: 12px;
+  border: 1px solid #7c8ab0;
+  border-radius: 10px;
+  font-size: 17px;
+  width: 220px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #536080;
+}
+
+th {
+  color: #ffd166;
+}
+
+.result {
+  font-size: 24px;
+  line-height: 1.8;
+}
+
+#timeBox.urgent {
+  color: #ff8585;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 遊戲規則頁 -->
+<section id="rulesScreen" class="screen active">
+  <div class="panel">
+    <div style="font-size:65px">🎯</div>
+    <h1>球命一線</h1>
+    <p>移動木板，利用重力讓小球成功入籃！</p>
+
+    <h2>遊戲規則</h2>
+
+    <ol class="rules">
+      <li>遊戲共有 5 個關卡，難度逐漸增加。</li>
+      <li>每關都有一個出球口與一個籃子。</li>
+      <li>出球口與籃子的位置、高度會隨機變化。</li>
+      <li>每關提供 3 塊木板，可以自由拖曳與旋轉。</li>
+      <li>擺放完成後，按下「確認放球」。</li>
+      <li>小球成功進入籃子即可過關。</li>
+      <li>小球掉落或沒有成功入籃，會扣除一條命。</li>
+      <li>每關有 3 條命與 3 分鐘的時間。</li>
+      <li>生命歸零或時間結束，遊戲失敗。</li>
+      <li>完成全部關卡後，記錄總花費時間。</li>
+      <li>重新遊玩時，會重新生成隨機關卡。</li>
+    </ol>
+
+    <div style="margin-top:25px">
+      <button class="primary" onclick="startGame()">
+        開始遊戲
+      </button>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 今日排行榜</h2>
+      <p class="hint">目前為此瀏覽器的每日紀錄</p>
+      <div id="homeRanking"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 遊戲頁 -->
+<section id="gameScreen" class="screen">
+
+  <h2>球命一線</h2>
+
+  <div class="hud">
+    <div class="hud-item" id="levelBox">關卡 1/5</div>
+    <div class="hud-item" id="lifeBox">❤️❤️❤️</div>
+    <div class="hud-item" id="timeBox">時間 03:00</div>
+  </div>
+
+  <canvas id="gameCanvas" width="900" height="560"></canvas>
+
+  <p id="message">拖曳木板，設計小球的路線。</p>
+
+  <div class="controls">
+    <button class="secondary" id="leftBtn"
+      onclick="rotateBoard(-15)">↶ 左轉</button>
+
+    <button class="secondary" id="rightBtn"
+      onclick="rotateBoard(15)">↷ 右轉</button>
+
+    <button class="primary" id="releaseBtn"
+      onclick="releaseBall()">確認放球</button>
+
+    <button class="secondary" id="resetBtn"
+      onclick="resetBoards()">重設木板</button>
+  </div>
+
+  <p class="hint">
+    點選木板後拖曳移動，使用左右旋轉按鈕調整角度。<br>
+    電腦也可以使用 Q、E 鍵旋轉木板。
+  </p>
+
+  <button class="danger" onclick="returnRules()">
+    返回規則
+  </button>
+</section>
+
+<!-- 過關頁 -->
+<section id="clearScreen" class="screen">
+  <div class="panel">
+    <div style="font-size:70px">🎉</div>
+    <h1>成功過關！</h1>
+    <p id="clearText" class="result"></p>
+    <button class="primary" onclick="nextLevel()">
+      下一關
+    </button>
+  </div>
+</section>
+
+<!-- 失敗頁 -->
+<section id="failScreen" class="screen">
+  <div class="panel">
+    <div style="font-size:70px">💔</div>
+    <h1>挑戰失敗</h1>
+    <p id="failText" class="result"></p>
+
+    <button class="primary" onclick="returnRules()">
+      重新開始
+    </button>
+  </div>
+</section>
+
+<!-- 全部通關 -->
+<section id="winScreen" class="screen">
+  <div class="panel">
+    <div style="font-size:75px">🏆</div>
+    <h1>全部通關！</h1>
+
+    <p class="result" id="totalTime"></p>
+
+    <h2>登錄排行榜</h2>
+
+    <input id="playerName" maxlength="15"
+      placeholder="輸入玩家名稱">
+
+    <button class="primary" id="saveBtn"
+      onclick="saveScore()">儲存成績</button>
+
+    <div id="winRanking"></div>
+
+    <div class="controls">
+      <button class="secondary" onclick="returnRules()">
+        再玩一次
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const R = 12;
+const GRAVITY = 850;
+const LEVEL_TIME = 180;
+
+let level = 1;
+let lives = 3;
+let remaining = LEVEL_TIME;
+let totalTime = 0;
+
+let mode = "rules";
+let boards = [];
+let selected = -1;
+let dragging = false;
+let dragOffset = {x: 0, y: 0};
+
+let ball = null;
+let source = null;
+let basket = null;
+
+let previousFrame = 0;
+let shotTime = 0;
+let saved = false;
+
+let usedLayouts = new Set();
+
+const $ = id => document.getElementById(id);
+
+function random(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function clamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => {
+    s.classList.remove("active");
+  });
+
+  $(id).classList.add("active");
+}
+
+function returnRules() {
+  mode = "rules";
+  ball = null;
+  dragging = false;
+  showScreen("rulesScreen");
+  renderRanking("homeRanking");
+}
+
+function startGame() {
+  level = 1;
+  totalTime = 0;
+  usedLayouts.clear();
+  setupLevel();
+}
+
+function setupLevel() {
+  lives = 3;
+  remaining = LEVEL_TIME;
+  ball = null;
+  selected = -1;
+  dragging = false;
+  mode = "placing";
+
+  generateLevel();
+  resetBoards();
+
+  showScreen("gameScreen");
+
+  $("message").textContent =
+    "拖曳木板，設計小球的路線。";
+
+  updateHUD();
+  updateControls();
+  draw();
+}
+
+function generateLevel() {
+  // 關卡越後面，出口與籃子的水平距離越遠。
+  const distances = [
+    [250, 320],
+    [330, 390],
+    [400, 465],
+    [475, 535],
+    [545, 620]
+  ];
+
+  const range = distances[level - 1];
+
+  let key;
+
+  do {
+    const distance = random(range[0], range[1]);
+
+    const sx = random(65, W - distance - 65);
+
+    // 出球口與籃子的高度都會隨機變化。
+    const sy = random(75, 200);
+    const by = random(300, 450);
+
+    source = {
+      x: sx,
+      y: sy
+    };
+
+    basket = {
+      x: sx + distance,
+      y: by,
+      width: Math.max(82, 112 - level * 5)
+    };
+
+    key = [
+      level,
+      Math.round(sx / 10),
+      Math.round(sy / 10),
+      Math.round(basket.x / 10),
+      Math.round(by / 10)
+    ].join("-");
+
+  } while (usedLayouts.has(key));
+
+  usedLayouts.add(key);
+}
+
+function resetBoards() {
+  if (mode !== "placing") return;
+
+  boards = [
+    {
+      x: 135,
+      y: 500,
+      length: 145,
+      angle: 0
+    },
+    {
+      x: 365,
+      y: 500,
+      length: 145,
+      angle: 0
+    },
+    {
+      x: 595,
+      y: 500,
+      length: 145,
+      angle: 0
+    }
+  ];
+
+  selected = -1;
+  dragging = false;
+
+  $("message").textContent =
+    "點選木板，可以拖曳或旋轉。";
+
+  draw();
+}
+
+function updateHUD() {
+  const seconds = Math.max(0, Math.ceil(remaining));
+
+  const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const sec = String(seconds % 60).padStart(2, "0");
+
+  $("levelBox").textContent = `關卡 ${level}/5`;
+
+  $("lifeBox").textContent =
+    "生命 " + "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+
+  $("timeBox").textContent = `時間 ${min}:${sec}`;
+
+  $("timeBox").classList.toggle("urgent", seconds <= 30);
+}
+
+function updateControls() {
+  const placing = mode === "placing";
+
+  $("releaseBtn").disabled = !placing;
+  $("resetBtn").disabled = !placing;
+
+  $("leftBtn").disabled = !placing || selected < 0;
+  $("rightBtn").disabled = !placing || selected < 0;
+}
+
+function radians(degrees) {
+  return degrees * Math.PI / 180;
+}
+
+function boardEnds(board) {
+  const a = radians(board.angle);
+  const dx = Math.cos(a) * board.length / 2;
+  const dy = Math.sin(a) * board.length / 2;
+
+  return {
+    ax: board.x - dx,
+    ay: board.y - dy,
+    bx: board.x + dx,
+    by: board.y + dy
+  };
+}
+
+function keepBoardInside(board) {
+  const a = radians(board.angle);
+
+  const hw = Math.abs(Math.cos(a)) * board.length / 2 + 8;
+  const hh = Math.abs(Math.sin(a)) * board.length / 2 + 8;
+
+  board.x = clamp(board.x, hw, W - hw);
+  board.y = clamp(board.y, hh, H - hh);
+}
+
+function rotateBoard(amount) {
+  if (mode !== "placing" || selected < 0) return;
+
+  const b = boards[selected];
+
+  b.angle = (b.angle + amount) % 360;
+  keepBoardInside(b);
+
+  draw();
+}
+
+function getPointer(e) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: (e.clientX - rect.left) * W / rect.width,
+    y: (e.clientY - rect.top) * H / rect.height
+  };
+}
+
+function closestPoint(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+
+  const lengthSq = dx * dx + dy * dy;
+
+  const t = clamp(
+    ((px - ax) * dx + (py - ay) * dy) / lengthSq,
+    0, 1
+  );
+
+  return {
+    x: ax + t * dx,
+    y: ay + t * dy
+  };
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (mode !== "placing") return;
+
+  const p = getPointer(e);
+  selected = -1;
+
+  for (let i = boards.length - 1; i >= 0; i--) {
+    const b = boards[i];
+    const ends = boardEnds(b);
+
+    const q = closestPoint(
+      p.x, p.y,
+      ends.ax, ends.ay,
+      ends.bx, ends.by
+    );
+
+    if (Math.hypot(p.x - q.x, p.y - q.y) < 22) {
+      selected = i;
+      dragging = true;
+
+      dragOffset = {
+        x: p.x - b.x,
+        y: p.y - b.y
+      };
+
+      canvas.setPointerCapture(e.pointerId);
+
+      $("message").textContent =
+        `已選取木板 ${i + 1}，可以移動或旋轉。`;
+
+      break;
+    }
+  }
+
+  updateControls();
+  draw();
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!dragging || selected < 0 || mode !== "placing") return;
+
+  const p = getPointer(e);
+  const b = boards[selected];
+
+  b.x = p.x - dragOffset.x;
+  b.y = p.y - dragOffset.y;
+
+  keepBoardInside(b);
+  draw();
+});
+
+function stopDragging() {
+  dragging = false;
+}
+
+canvas.addEventListener("pointerup", stopDragging);
+canvas.addEventListener("pointercancel", stopDragging);
+
+document.addEventListener("keydown", e => {
+  if (mode !== "placing") return;
+
+  if (e.key.toLowerCase() === "q") rotateBoard(-15);
+  if (e.key.toLowerCase() === "e") rotateBoard(15);
+});
+
+function releaseBall() {
+  if (mode !== "placing") return;
+
+  mode = "rolling";
+  dragging = false;
+  selected = -1;
+
+  ball = {
+    x: source.x,
+    y: source.y + R + 5,
+    vx: 0,
+    vy: 0
+  };
+
+  shotTime = 0;
+
+  $("message").textContent = "小球出發！";
+  updateControls();
+}
+
+function collideBoard(b) {
+  const e = boardEnds(b);
+
+  const q = closestPoint(
+    ball.x, ball.y,
+    e.ax, e.ay,
+    e.bx, e.by
+  );
+
+  const dx = ball.x - q.x;
+  const dy = ball.y - q.y;
+  const dist = Math.hypot(dx, dy);
+
+  const minDist = R + 7;
+
+  if (dist >= minDist) return;
+
+  let nx, ny;
+
+  if (dist > 0.001) {
+    nx = dx / dist;
+    ny = dy / dist;
+  } else {
+    nx = 0;
+    ny = -1;
+  }
+
+  // 將球推出木板，避免穿透。
+  const overlap = minDist - dist;
+
+  ball.x += nx * overlap;
+  ball.y += ny * overlap;
+
+  const vn = ball.vx * nx + ball.vy * ny;
+
+  if (vn < 0) {
+    const bounce = 0.12;
+
+    ball.vx -= (1 + bounce) * vn * nx;
+    ball.vy -= (1 + bounce) * vn * ny;
+
+    // 少量摩擦力。
+    const tx = -ny;
+    const ty = nx;
+
+    const vt = ball.vx * tx + ball.vy * ty;
+
+    ball.vx -= vt * 0.025 * tx;
+    ball.vy -= vt * 0.025 * ty;
+  }
+}
+
+function basketHit(oldY) {
+  const left = basket.x - basket.width / 2;
+  const right = basket.x + basket.width / 2;
+
+  return (
+    ball.vy > 0 &&
+    oldY + R <= basket.y &&
+    ball.y + R >= basket.y &&
+    ball.x >= left + R &&
+    ball.x <= right - R
+  );
+}
+
+function updatePhysics(dt) {
+  if (mode !== "rolling" || !ball) return;
+
+  shotTime += dt;
+
+  const oldY = ball.y;
+
+  ball.vy += GRAVITY * dt;
+
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  for (const b of boards) {
+    collideBoard(b);
+  }
+
+  if (basketHit(oldY)) {
+    levelClear();
+    return;
+  }
+
+  // 籃子兩側的碰撞。
+  const left = basket.x - basket.width / 2;
+  const right = basket.x + basket.width / 2;
+
+  if (ball.y + R > basket.y &&
+      ball.y - R < basket.y + 42) {
+
+    if (Math.abs(ball.x - left) < R &&
+        ball.vx > 0) {
+      ball.x = left - R;
+      ball.vx *= -0.25;
+    }
+
+    if (Math.abs(ball.x - right) < R &&
+        ball.vx < 0) {
+      ball.x = right + R;
+      ball.vx *= -0.25;
+    }
+  }
+
+  if (
+    ball.y > H + R ||
+    ball.x < -R ||
+    ball.x > W + R ||
+    shotTime > 15
+  ) {
+    missBall();
+  }
+}
+
+function missBall() {
+  lives--;
+  ball = null;
+
+  if (lives <= 0) {
+    gameOver("三條生命已經用完了！");
+    return;
+  }
+
+  mode = "placing";
+
+  $("message").textContent =
+    `沒有入籃！剩下 ${lives} 條命，請調整木板。`;
+
+  updateHUD();
+  updateControls();
+}
+
+function levelClear() {
+  mode = "clear";
+
+  totalTime += LEVEL_TIME - remaining;
+
+  ball = null;
+
+  if (level === 5) {
+    finishGame();
+    return;
+  }
+
+  $("clearText").textContent =
+    `第 ${level} 關成功！剩餘生命：${lives} 條。`;
+
+  showScreen("clearScreen");
+}
+
+function nextLevel() {
+  if (mode !== "clear" || level >= 5) return;
+
+  level++;
+  setupLevel();
+}
+
+function gameOver(reason) {
+  mode = "fail";
+  ball = null;
+
+  $("failText").textContent =
+    `挑戰停在第 ${level} 關。${reason}`;
+
+  showScreen("failScreen");
+}
+
+function finishGame() {
+  mode = "win";
+  saved = false;
+
+  $("totalTime").textContent =
+    `總花費時間：${formatTime(totalTime)}`;
+
+  $("saveBtn").disabled = false;
+  $("playerName").value = "";
+
+  renderRanking("winRanking");
+  showScreen("winScreen");
+}
+
+function formatTime(time) {
+  const s = Math.max(0, time);
+
+  const minutes = Math.floor(s / 60);
+  const seconds = (s % 60).toFixed(2);
+
+  return `${minutes} 分 ${seconds} 秒`;
+}
+
+// ---------- 畫面繪製 ----------
+
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, H);
+
+  gradient.addColorStop(0, "#c9edff");
+  gradient.addColorStop(1, "#f1f8ff");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "#a7c9dc55";
+  ctx.lineWidth = 1;
+
+  for (let x = 0; x < W; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < H; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#96b5c6";
+  ctx.fillRect(0, H - 15, W, 15);
+}
+
+function drawSource() {
+  ctx.save();
+
+  ctx.translate(source.x, source.y);
+
+  ctx.fillStyle = "#48536d";
+  ctx.fillRect(-30, -35, 60, 28);
+
+  ctx.fillStyle = "#7786a5";
+  ctx.fillRect(-25, -30, 50, 10);
+
+  ctx.fillStyle = "#303a51";
+  ctx.fillRect(-19, -8, 38, 9);
+
+  ctx.fillStyle = "#26354a";
+  ctx.font = "bold 17px Microsoft JhengHei";
+  ctx.textAlign = "center";
+  ctx.fillText("出球口", 0, -44);
+
+  ctx.restore();
+}
+
+function drawBasket() {
+  const x = basket.x;
+  const y = basket.y;
+  const half = basket.width / 2;
+
+  ctx.save();
+
+  ctx.strokeStyle = "#b64e27";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(x - half, y);
+  ctx.lineTo(x - half + 10, y + 42);
+  ctx.lineTo(x + half - 10, y + 42);
+  ctx.lineTo(x + half, y);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#d98b5c";
+  ctx.lineWidth = 2;
+
+  for (let i = 1; i < 6; i++) {
+    const px = x - half + basket.width * i / 6;
+
+    ctx.beginPath();
+    ctx.moveTo(px, y + 3);
+    ctx.lineTo(x + (px - x) * 0.75, y + 40);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(x - half + 5, y + 20);
+  ctx.lineTo(x + half - 5, y + 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#e25c31";
+  ctx.lineWidth = 8;
+
+  ctx.beginPath();
+  ctx.moveTo(x - half, y);
+  ctx.lineTo(x - half + 8, y);
+  ctx.moveTo(x + half - 8, y);
+  ctx.lineTo(x + half, y);
+  ctx.stroke();
+
+  ctx.fillStyle = "#963b1e";
+  ctx.font = "bold 19px Microsoft JhengHei";
+  ctx.textAlign = "center";
+  ctx.fillText("目標籃子", x, y - 18);
+
+  ctx.restore();
+}
+
+function drawBoard(b, i) {
+  ctx.save();
+
+  ctx.translate(b.x, b.y);
+  ctx.rotate(radians(b.angle));
+
+  const wood = ctx.createLinearGradient(0, -7, 0, 7);
+
+  wood.addColorStop(0, "#f4c17a");
+  wood.addColorStop(0.5, "#d28a42");
+  wood.addColorStop(1, "#a9632e");
+
+  ctx.fillStyle = wood;
+  ctx.strokeStyle = selected === i ? "#ffe135" : "#79451e";
+  ctx.lineWidth = selected === i ? 4 : 2;
+
+  ctx.fillRect(-b.length / 2, -7, b.length, 14);
+  ctx.strokeRect(-b.length / 2, -7, b.length, 14);
+
+  ctx.strokeStyle = "#9a5c2c88";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(-b.length / 2 + 10, -2);
+  ctx.lineTo(b.length / 2 - 10, -2);
+  ctx.stroke();
+
+  ctx.restore();
+
+  ctx.fillStyle = "#57371f";
+  ctx.font = "bold 14px Microsoft JhengHei";
+  ctx.textAlign = "center";
+  ctx.fillText(`${i + 1}`, b.x, b.y - 15);
+}
+
+function drawBall(x, y) {
+  const g = ctx.createRadialGradient(
+    x - 4, y - 5, 2,
+    x, y, R
+  );
+
+  g.addColorStop(0, "#fff5a6");
+  g.addColorStop(0.5, "#ffce35");
+  g.addColorStop(1, "#e38b00");
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ad6b00";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function draw() {
+  drawBackground();
+  drawSource();
+  drawBasket();
+
+  boards.forEach(drawBoard);
+
+  if (ball) {
+    drawBall(ball.x, ball.y);
+  } else if (source && mode === "placing") {
+    drawBall(source.x, source.y + R + 5);
+  }
+}
+
+// ---------- 遊戲時間 ----------
+
+function gameLoop(timestamp) {
+  if (!previousFrame) previousFrame = timestamp;
+
+  let dt = (timestamp - previousFrame) / 1000;
+  previousFrame = timestamp;
+
+  // 避免切換分頁後物理運算突然跳躍。
+  dt = Math.min(dt, 0.05);
+
+  if (mode === "placing" || mode === "rolling") {
+    remaining -= dt;
+
+    if (remaining <= 0) {
+      remaining = 0;
+      updateHUD();
+      gameOver("本關時間已經結束！");
+    } else {
+      if (mode === "rolling") {
+        // 使用小步長，減少小球穿過木板的情況。
+        const steps = 5;
+
+        for (let i = 0; i < steps; i++) {
+          if (mode !== "rolling") break;
+          updatePhysics(dt / steps);
+        }
+      }
+
+      updateHUD();
+      draw();
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ---------- 每日排行榜 ----------
+
+function todayKey() {
+  const d = new Date();
+
+  return "ballGameRanking-" +
+    d.getFullYear() + "-" +
+    (d.getMonth() + 1) + "-" +
+    d.getDate();
+}
+
+function getRanking() {
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(todayKey()) || "[]"
+    );
+
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveScore() {
+  if (saved || mode !== "win") return;
+
+  const name = $("playerName").value.trim() || "匿名玩家";
+
+  const ranking = getRanking();
+
+  ranking.push({
+    name: name,
+    time: totalTime
+  });
+
+  ranking.sort((a, b) => a.time - b.time);
+
+  try {
+    localStorage.setItem(
+      todayKey(),
+      JSON.stringify(ranking.slice(0, 20))
+    );
+
+    saved = true;
+    $("saveBtn").disabled = true;
+    $("saveBtn").textContent = "已儲存";
+
+    renderRanking("winRanking");
+  } catch {
+    alert("瀏覽器無法儲存成績，請檢查儲存設定。");
+  }
+}
+
+function renderRanking(target) {
+  const container = $(target);
+  const ranking = getRanking();
+
+  container.replaceChildren();
+
+  if (ranking.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "今天還沒有紀錄，快來挑戰！";
+    container.appendChild(p);
+    return;
+  }
+
+  const table = document.createElement("table");
+
+  const header = document.createElement("tr");
+
+  ["排名", "玩家", "通關時間"].forEach(text => {
+    const th = document.createElement("th");
+    th.textContent = text;
+    header.appendChild(th);
+  });
+
+  table.appendChild(header);
+
+  ranking.slice(0, 10).forEach((entry, i) => {
+    const tr = document.createElement("tr");
+
+    const rank = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+
+    [rank, entry.name, formatTime(entry.time)]
+      .forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+
+    table.appendChild(tr);
+  });
+
+  container.appendChild(table);
+}
+
+// ---------- 初始化 ----------
+
+renderRanking("homeRanking");
+requestAnimationFrame(gameLoop);
+</script>
+
+</body>
+</html>
